@@ -45,6 +45,8 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;tra
 #splash .logo-img{width:230px;height:230px}
 #splash p{margin:8px 0 0;color:#f1e3b8;font-size:20px;font-weight:600}
 </style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="images/icon-192.png">
 </head>
 <body>
 <div id="splash">
@@ -95,5 +97,6 @@ try {
   }
 } catch (e) {}
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>

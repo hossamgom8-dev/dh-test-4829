@@ -17,6 +17,7 @@ main{padding:16px}
 .row a{flex:1;text-align:center;padding:10px;border-radius:8px;color:#fff;text-decoration:none}
 .wa{background:#25a244}
 .tel{background:#1f5f3a}
+.soon{text-align:center;color:#555}
 a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
 </style>
 <link rel="stylesheet" href="theme.css">
@@ -24,43 +25,62 @@ a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
 <body>
 <header><h1>📞 التواصل مع أبناء القبيلة</h1></header>
 <main>
-<input id="q" type="search" placeholder="ابحث بالاسم أو المنطقة...">
+<input id="q" type="search" placeholder="ابحث بالاسم أو المنطقة..." style="display:none">
 <div id="list">جاري التحميل...</div>
 </main>
 <a class="back" href="index.html">← الرجوع للرئيسية</a>
 <script type="module">
-import { db } from "./firebase.js";
-import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const box = document.getElementById("list");
+const q = document.getElementById("q");
 let cards = [];
-try {
-  const snap = await getDocs(query(collection(db, "members"), orderBy("name")));
+
+function soon() {
   box.textContent = "";
-  if (snap.empty) box.textContent = "لا يوجد أحد حالياً.";
-  snap.forEach(d => {
-    const x = d.data();
-    const phone = String(x.phone || "").replace(/[^0-9]/g, "");
-    if (!phone) return;
-    const card = document.createElement("div");
-    card.className = "card";
-    card.dataset.s = ((x.name || "") + " " + (x.area || "")).toLowerCase();
-    const h = document.createElement("h3"); h.textContent = x.name;
-    const p = document.createElement("p"); p.textContent = x.area || "";
-    const row = document.createElement("div"); row.className = "row";
-    const wa = document.createElement("a"); wa.className = "wa"; wa.textContent = "واتساب";
-    wa.href = "https://wa.me/" + phone;
-    const tel = document.createElement("a"); tel.className = "tel"; tel.textContent = "اتصال";
-    tel.href = "tel:+" + phone;
-    row.append(wa, tel);
-    card.append(h, p, row);
-    box.append(card);
-    cards.push(card);
-  });
-} catch (e) {
-  box.textContent = "تعذر التحميل. تأكد من الاتصال بالإنترنت.";
+  const c = document.createElement("div");
+  c.className = "card soon";
+  const h = document.createElement("h3"); h.textContent = "قريباً";
+  const p = document.createElement("p");
+  p.textContent = "دليل أبناء القبيلة سيتاح للأعضاء المسجلين فقط، حفاظاً على خصوصية الجميع.";
+  c.append(h, p); box.append(c);
 }
-document.getElementById("q").oninput = e => {
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { soon(); return; }
+  try {
+    const snap = await getDocs(query(collection(db, "members"), orderBy("name"), limit(200)));
+    box.textContent = "";
+    cards = [];
+    if (snap.empty) { box.textContent = "لا يوجد أحد حالياً."; return; }
+    q.style.display = "";
+    snap.forEach(d => {
+      const x = d.data();
+      const phone = String(x.phone || "").replace(/[^0-9]/g, "");
+      if (!phone) return;
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.s = ((x.name || "") + " " + (x.area || "")).toLowerCase();
+      const h = document.createElement("h3"); h.textContent = x.name;
+      const p = document.createElement("p"); p.textContent = x.area || "";
+      const row = document.createElement("div"); row.className = "row";
+      const wa = document.createElement("a"); wa.className = "wa"; wa.textContent = "واتساب";
+      wa.href = "https://wa.me/" + phone;
+      const tel = document.createElement("a"); tel.className = "tel"; tel.textContent = "اتصال";
+      tel.href = "tel:+" + phone;
+      row.append(wa, tel);
+      card.append(h, p, row);
+      box.append(card);
+      cards.push(card);
+    });
+  } catch (e) {
+    soon();
+  }
+});
+
+q.oninput = e => {
   const v = e.target.value.trim().toLowerCase();
   cards.forEach(c => { c.style.display = c.dataset.s.includes(v) ? "" : "none"; });
 };
