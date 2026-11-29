@@ -25,7 +25,7 @@ filter:drop-shadow(0 6px 14px #0006)}
 .wrap{padding:0 16px;margin-top:-44px;position:relative}
 .latest{display:none;background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:16px;
 box-shadow:0 6px 18px #0002;border-right:5px solid var(--gold);text-decoration:none;color:var(--ink)}
-.latest small{color:var(--gold);font-weight:700}
+.latest small{color:#8a6a1f;font-weight:700}
 .latest h3{margin:2px 0 2px;font-size:17px;color:var(--g2)}
 .latest p{margin:0;font-size:14px;color:#55655b}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -35,7 +35,7 @@ color:var(--ink);box-shadow:0 2px 8px #0002;transition:transform .15s}
 .ic{width:56px;height:56px;border-radius:16px;margin:0 auto 8px;display:flex;align-items:center;
 justify-content:center;font-size:28px;background:linear-gradient(135deg,#e8f3ec,#d0e6d8)}
 .item b{display:block;font-size:16px;color:var(--g2);font-weight:700}
-.item small{color:#6b7a70;font-size:12.5px}
+.item small{color:#55655b;font-size:14px}
 .wide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px}
 .wide .ic{margin:0;width:44px;height:44px;font-size:22px}
 .wide div{text-align:right}
@@ -50,12 +50,12 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;tra
 </head>
 <body>
 <div id="splash">
-<img class="logo-img" src="images/logo.png" alt="شعار قبيلة دار حامد">
+<img class="logo-img" src="images/logo.webp" alt="شعار قبيلة دار حامد">
 <p>أصالة .. وحدة .. تلاحم</p>
 </div>
 
 <div class="hero">
-<img class="logo-img" src="images/logo.png" alt="شعار قبيلة دار حامد">
+<img class="logo-img" src="images/logo.webp" alt="شعار قبيلة دار حامد">
 <p class="tag">أصالة .. وحدة .. تلاحم</p>
 </div>
 
@@ -75,9 +75,9 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;tra
 
 <script>
 var sp=document.getElementById("splash");
-try{if(sessionStorage.getItem("seen")){sp.remove();sp=null;}}catch(e){}
+try{if(localStorage.getItem("seen")===new Date().toDateString()){sp.remove();sp=null;}}catch(e){}
 if(sp){setTimeout(function(){sp.style.opacity="0";setTimeout(function(){sp.remove();},600);
-try{sessionStorage.setItem("seen","1");}catch(e){}},2200);}
+try{localStorage.setItem("seen",new Date().toDateString());}catch(e){}},1200);}
 </script>
 <script type="module">
 import { db } from "./firebase.js";

@@ -1,6 +1,6 @@
-const CACHE = "darhamid-v2";
+const CACHE = "darhamid-v3";
 const BASE = self.registration.scope;
-const SHELL = ["index.html","theme.css","images/logo.png","images/icon-192.png"].map(p => new URL(p, BASE).href);
+const SHELL = ["index.html","theme.css","images/logo.webp","images/icon-192.png"].map(p => new URL(p, BASE).href);
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
