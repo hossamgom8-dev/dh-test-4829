@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأخبار والإعلانات</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.9}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+.tag{display:inline-block;font-size:13px;color:#fff;background:#1f5f3a;border-radius:8px;padding:0 10px}
+.date{font-size:13px;color:#777;margin-right:8px}
+h3{margin:8px 0 4px}
+p{white-space:pre-wrap;margin:0}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>📰 الأخبار والإعلانات</h1></header>
+<main id="list">جاري التحميل...</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const box = document.getElementById("list");
+try {
+  const snap = await getDocs(query(collection(db, "news"), orderBy("createdAt", "desc")));
+  box.textContent = "";
+  if (snap.empty) box.textContent = "لا توجد أخبار حالياً.";
+  snap.forEach(d => {
+    const x = d.data();
+    const card = document.createElement("div");
+    card.className = "card";
+    const tag = document.createElement("span");
+    tag.className = "tag"; tag.textContent = x.tag || "خبر";
+    const date = document.createElement("span");
+    date.className = "date"; date.textContent = x.date || "";
+    const h = document.createElement("h3");
+    h.textContent = x.title;
+    const p = document.createElement("p");
+    p.textContent = x.body;
+    card.append(tag, date, h, p);
+    box.append(card);
+  });
+} catch (e) {
+  box.textContent = "تعذر تحميل الأخبار. تأكد من الاتصال بالإنترنت.";
+}
+</script>
+</body>
+</html>

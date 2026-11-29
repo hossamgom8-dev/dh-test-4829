@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة التواصل</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+input[type=checkbox]{width:auto;margin-left:8px}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+button.del{background:#b3261e;padding:6px 12px;font-size:14px}
+#msg{color:#b3261e;min-height:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:8px 0}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1>📞 إدارة التواصل</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+<div class="card">
+<h2>إضافة شخص</h2>
+<label>الاسم</label><input id="name">
+<label>الفرع / المنطقة</label><input id="area">
+<label>رقم الهاتف (مثال: 0912345678)</label><input id="phone" type="tel" inputmode="tel">
+<label><input id="ok" type="checkbox">أكّد أنه وافق على نشر رقمه</label><br><br>
+<button id="addBtn">إضافة</button>
+</div>
+<div class="card"><h2>المضافون حالياً</h2><div id="list"></div></div>
+<p><a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, deleteDoc, doc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+
+onAuthStateChanged(auth, user => {
+  $("needLogin").classList.toggle("hide", !!user);
+  $("box").classList.toggle("hide", !user);
+  if (user) loadList();
+});
+
+function normalize(raw) {
+  let d = raw.replace(/[^0-9]/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  else if (d.startsWith("0")) d = "249" + d.slice(1);
+  return d;
+}
+
+$("addBtn").onclick = async () => {
+  msg("");
+  const name = $("name").value.trim();
+  const phone = normalize($("phone").value);
+  if (!name) { msg("اكتب الاسم"); return; }
+  if (phone.length < 10 || phone.length > 15) { msg("الرقم غير صحيح"); return; }
+  if (!$("ok").checked) { msg("لازم تأكد موافقة الشخص على نشر رقمه"); return; }
+  try {
+    await addDoc(collection(db, "members"), {
+      name, area: $("area").value.trim(), phone, createdAt: serverTimestamp()
+    });
+    $("name").value = ""; $("area").value = ""; $("phone").value = ""; $("ok").checked = false;
+    alert("تمت الإضافة ✅");
+    loadList();
+  } catch (e) { msg("تعذرت الإضافة: راجع قواعد الأمان"); }
+};
+
+async function loadList() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, "members"), orderBy("createdAt", "desc")));
+    box.textContent = "";
+    if (snap.empty) { box.textContent = "لا يوجد أحد بعد."; return; }
+    snap.forEach(d => {
+      const x = d.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const t = document.createElement("span");
+      t.textContent = x.name + (x.area ? " - " + x.area : "");
+      const b = document.createElement("button");
+      b.className = "del"; b.textContent = "حذف";
+      b.onclick = async () => {
+        if (confirm("حذف " + x.name + "؟")) { await deleteDoc(doc(db, "members", d.id)); loadList(); }
+      };
+      row.append(t, b);
+      box.append(row);
+    });
+  } catch (e) { box.textContent = "تعذر التحميل."; }
+}
+</script>
+</body>
+</html>

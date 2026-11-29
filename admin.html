@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,textarea,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+button.del{background:#b3261e;padding:6px 12px;font-size:14px}
+button.out{background:#777}
+#msg{color:#b3261e;min-height:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:8px 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>🔐 لوحة الإدارة</h1></header>
+<main>
+<div id="msg"></div>
+<div id="loginBox" class="card">
+<h2>تسجيل الدخول</h2>
+<label>الإيميل</label><input id="email" type="email" autocomplete="username">
+<label>كلمة السر</label><input id="pass" type="password" autocomplete="current-password">
+<button id="loginBtn">دخول</button>
+</div>
+<div id="adminBox" class="hide">
+<div class="card">
+<h2>نشر خبر جديد</h2>
+<label>النوع</label>
+<select id="tag"><option>إعلان</option><option>مناسبة</option><option>خبر</option><option>عزاء</option></select>
+<label>العنوان</label><input id="title">
+<label>التفاصيل</label><textarea id="body" rows="5"></textarea>
+<label>التاريخ</label><input id="date" type="date">
+<button id="postBtn">نشر</button>
+</div>
+<div class="card"><h2>الأخبار المنشورة</h2><div id="list"></div></div>
+<button id="logoutBtn" class="out">تسجيل الخروج</button>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, deleteDoc, doc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+$("date").value = new Date().toISOString().slice(0,10);
+
+$("loginBtn").onclick = async () => {
+  msg("");
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+    $("pass").value = "";
+  } catch (e) {
+    msg("فشل الدخول: تأكد من الإيميل وكلمة السر");
+  }
+};
+
+$("logoutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  $("loginBox").classList.toggle("hide", !!user);
+  $("adminBox").classList.toggle("hide", !user);
+  if (user) loadList();
+});
+
+$("postBtn").onclick = async () => {
+  msg("");
+  const title = $("title").value.trim();
+  const body = $("body").value.trim();
+  if (!title || !body) { msg("اكتب العنوان والتفاصيل"); return; }
+  try {
+    await addDoc(collection(db, "news"), {
+      title, body, tag: $("tag").value, date: $("date").value,
+      createdAt: serverTimestamp()
+    });
+    $("title").value = ""; $("body").value = "";
+    alert("تم النشر ✅");
+    loadList();
+  } catch (e) {
+    msg("تعذر النشر: تأكد أن إيميلك هو نفسه المكتوب في قواعد الأمان");
+  }
+};
+
+async function loadList() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, "news"), orderBy("createdAt", "desc")));
+    box.textContent = "";
+    if (snap.empty) { box.textContent = "لا توجد أخبار بعد."; return; }
+    snap.forEach(d => {
+      const x = d.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const t = document.createElement("span");
+      t.textContent = (x.date || "") + " - " + x.title;
+      const b = document.createElement("button");
+      b.className = "del";
+      b.textContent = "حذف";
+      b.onclick = async () => {
+        if (confirm("حذف هذا الخبر؟")) {
+          await deleteDoc(doc(db, "news", d.id));
+          loadList();
+        }
+      };
+      row.append(t, b);
+      box.append(row);
+    });
+  } catch (e) {
+    box.textContent = "تعذر تحميل الأخبار.";
+  }
+}
+</script>
+</body>
+</html>

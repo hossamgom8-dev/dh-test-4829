@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المجموعات</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+h2{color:#1f5f3a;margin:18px 0 8px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;box-shadow:0 1px 4px #0003}
+.card h3{margin:0}
+.card p{margin:0 0 10px;color:#555;font-size:14px}
+.join{display:block;text-align:center;padding:10px;border-radius:8px;background:#25a244;color:#fff;text-decoration:none}
+.note{font-size:13px;color:#7a5a00;background:#fff6dc;border-radius:8px;padding:10px}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>👥 مجموعات أبناء القبيلة</h1></header>
+<main>
+<p class="note">الانضمام للمجموعات بموافقة المشرفين. التزم بالاحترام وآداب الحوار.</p>
+<div id="list">جاري التحميل...</div>
+</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const okLink = u => /^https:\/\/(chat\.whatsapp\.com|whatsapp\.com\/channel|wa\.me|t\.me)\//.test(u);
+const box = document.getElementById("list");
+try {
+  const snap = await getDocs(query(collection(db, "groups"), orderBy("createdAt", "desc")));
+  box.textContent = "";
+  if (snap.empty) box.textContent = "لا توجد مجموعات حالياً.";
+  const byCat = {};
+  snap.forEach(d => { const x = d.data(); if (okLink(x.url)) (byCat[x.cat] = byCat[x.cat] || []).push(x); });
+  Object.keys(byCat).forEach(cat => {
+    const h = document.createElement("h2"); h.textContent = cat; box.append(h);
+    byCat[cat].forEach(x => {
+      const c = document.createElement("div"); c.className = "card";
+      const t = document.createElement("h3"); t.textContent = x.name;
+      const p = document.createElement("p"); p.textContent = x.desc || "";
+      const a = document.createElement("a"); a.className = "join"; a.textContent = "طلب الانضمام";
+      a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      c.append(t, p, a); box.append(c);
+    });
+  });
+} catch (e) {
+  box.textContent = "تعذر التحميل. تأكد من الاتصال بالإنترنت.";
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة المجموعات</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+button.del{background:#b3261e;padding:6px 12px;font-size:14px}
+#msg{color:#b3261e;min-height:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:8px 0}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1>👥 إدارة المجموعات</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+<div class="card">
+<h2>إضافة مجموعة</h2>
+<label>القسم</label>
+<select id="cat">
+<option>عامة</option>
+<option>الشباب</option>
+<option>النساء</option>
+<option>المغتربون - السعودية</option>
+<option>المغتربون - مصر</option>
+<option>المغتربون - الإمارات</option>
+<option>المغتربون - قطر</option>
+<option>المغتربون - بريطانيا</option>
+<option>المغتربون - أمريكا وكندا</option>
+<option>المغتربون - دول أخرى</option>
+</select>
+<label>اسم المجموعة</label><input id="name">
+<label>رابط الدعوة (واتساب أو تلغرام)</label><input id="url" type="url" placeholder="https://chat.whatsapp.com/...">
+<label>وصف قصير (اختياري)</label><input id="desc">
+<button id="addBtn">إضافة</button>
+</div>
+<div class="card"><h2>المجموعات الحالية</h2><div id="list"></div></div>
+<p><a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, deleteDoc, doc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+const okLink = u => /^https:\/\/(chat\.whatsapp\.com|whatsapp\.com\/channel|wa\.me|t\.me)\//.test(u);
+
+onAuthStateChanged(auth, user => {
+  $("needLogin").classList.toggle("hide", !!user);
+  $("box").classList.toggle("hide", !user);
+  if (user) loadList();
+});
+
+$("addBtn").onclick = async () => {
+  msg("");
+  const name = $("name").value.trim();
+  const url = $("url").value.trim();
+  if (!name) { msg("اكتب اسم المجموعة"); return; }
+  if (!okLink(url)) { msg("الرابط لازم يكون رابط دعوة واتساب أو تلغرام"); return; }
+  try {
+    await addDoc(collection(db, "groups"), {
+      cat: $("cat").value, name, url, desc: $("desc").value.trim(),
+      createdAt: serverTimestamp()
+    });
+    $("name").value = ""; $("url").value = ""; $("desc").value = "";
+    alert("تمت الإضافة ✅");
+    loadList();
+  } catch (e) { msg("تعذرت الإضافة: راجع قواعد الأمان"); }
+};
+
+async function loadList() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, "groups"), orderBy("createdAt", "desc")));
+    box.textContent = "";
+    if (snap.empty) { box.textContent = "لا توجد مجموعات بعد."; return; }
+    snap.forEach(d => {
+      const x = d.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const t = document.createElement("span");
+      t.textContent = x.cat + " - " + x.name;
+      const b = document.createElement("button");
+      b.className = "del"; b.textContent = "حذف";
+      b.onclick = async () => {
+        if (confirm("حذف " + x.name + "؟")) { await deleteDoc(doc(db, "groups", d.id)); loadList(); }
+      };
+      row.append(t, b);
+      box.append(row);
+    });
+  } catch (e) { box.textContent = "تعذر التحميل."; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عن المطور</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.9}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003;text-align:center}
+.avatar{font-size:64px}
+h2{margin:4px 0;color:#1f5f3a}
+.role{color:#555;margin:0 0 10px}
+p{margin:0;white-space:pre-wrap}
+.row{display:flex;gap:8px;margin-top:12px}
+.row a{flex:1;text-align:center;padding:10px;border-radius:8px;color:#fff;text-decoration:none}
+.wa{background:#25a244}
+.mail{background:#1f5f3a}
+.fb{background:#1877f2}
+.ver{font-size:13px;color:#777;text-align:center}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>👨‍💻 عن المطور</h1></header>
+<main>
+<div class="card">
+<div class="avatar">👨‍💻</div>
+<h2 id="name"></h2>
+<p class="role" id="role"></p>
+<p id="bio"></p>
+<div class="row" id="links"></div>
+</div>
+<div class="card">
+<h2>عن التطبيق</h2>
+<p id="about"></p>
+</div>
+<p class="ver" id="ver"></p>
+</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script>
+// ===== عدّل المعلومات هنا فقط =====
+var INFO = {
+  name: "حسام الدين جمعة",
+  role: "مطوّر تطبيق قبيلة دار حامد",
+  bio: "شاب سوداني مهتم بالتقنية ونصائح تقنية المعلومات.",
+  about: "تطبيق يجمع تاريخ القبيلة وأنسابها وأخبارها وصورها، ويربط أبناءها داخل السودان وخارجه.",
+  facebook: "https://www.facebook.com/hossam.eldin.gomaa.2025",
+  whatsapp: "",   // مثال: 249912345678 (اتركه فاضي لو ما تبغى يظهر)
+  email: "",      // مثال: name@gmail.com (اتركه فاضي لو ما تبغى يظهر)
+  version: "1.0"
+};
+// ==================================
+document.getElementById("name").textContent = INFO.name;
+document.getElementById("role").textContent = INFO.role;
+document.getElementById("bio").textContent = INFO.bio;
+document.getElementById("about").textContent = INFO.about;
+document.getElementById("ver").textContent = "الإصدار " + INFO.version;
+var links = document.getElementById("links");
+var wa = String(INFO.whatsapp).replace(/[^0-9]/g, "");
+if (wa) {
+  var a = document.createElement("a"); a.className = "wa"; a.textContent = "واتساب";
+  a.href = "https://wa.me/" + wa; links.append(a);
+}
+if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(INFO.email)) {
+  var m = document.createElement("a"); m.className = "mail"; m.textContent = "إيميل";
+  m.href = "mailto:" + INFO.email; links.append(m);
+}
+// FB_BTN
+if (/^https:\/\/(www\.)?facebook\.com\//.test(INFO.facebook || "")) {
+  var f = document.createElement("a"); f.className = "fb"; f.textContent = "فيسبوك";
+  f.href = INFO.facebook; f.target = "_blank"; f.rel = "noopener noreferrer"; links.append(f);
+}
+if (!links.children.length) links.remove();
+</script>
+</body>
+</html>

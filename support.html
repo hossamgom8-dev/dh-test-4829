@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دعم القبيلة</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.9}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+h2{color:#1f5f3a;margin:0 0 8px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+.warn{font-size:14px;color:#7a1c14;background:#fdecea;border-radius:8px;padding:10px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:6px 0}
+.row b{color:#555}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:15px;margin-top:8px}
+p{white-space:pre-wrap;margin:0}
+.date{font-size:13px;color:#777}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>💝 دعم القبيلة</h1></header>
+<main id="box">جاري التحميل...</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script type="module">
+import { db } from "./firebase.js";
+import { doc, getDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const box = document.getElementById("box");
+function card(title) {
+  const c = document.createElement("div"); c.className = "card";
+  if (title) { const h = document.createElement("h2"); h.textContent = title; c.append(h); }
+  return c;
+}
+function row(k, v) {
+  const r = document.createElement("div"); r.className = "row";
+  const a = document.createElement("b"); a.textContent = k;
+  const b = document.createElement("span"); b.textContent = v;
+  r.append(a, b); return r;
+}
+try {
+  const s = await getDoc(doc(db, "support", "main"));
+  box.textContent = "";
+  if (!s.exists() || !s.data().active) {
+    const c = card("قريباً");
+    const p = document.createElement("p");
+    p.textContent = "صفحة دعم القبيلة قيد الإعداد، وستُعلن عند تفعيلها.";
+    c.append(p); box.append(c);
+  } else {
+    const x = s.data();
+    const w = document.createElement("div"); w.className = "warn";
+    w.textContent = "تنبيه: لا تحوّل لأي حساب غير المنشور هنا. تأكد من الاسم والرقم مع اللجنة قبل التحويل.";
+    box.append(w);
+
+    if (x.purpose) { const c = card("الغرض"); const p = document.createElement("p"); p.textContent = x.purpose; c.append(p); box.append(c); }
+
+    const c2 = card("بيانات الحساب");
+    if (x.committee) c2.append(row("اللجنة", x.committee));
+    if (x.bank) c2.append(row("البنك / الخدمة", x.bank));
+    if (x.accName) c2.append(row("اسم الحساب", x.accName));
+    if (x.accNumber) {
+      c2.append(row("رقم الحساب", x.accNumber));
+      const b = document.createElement("button"); b.textContent = "نسخ رقم الحساب";
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(x.accNumber); b.textContent = "تم النسخ ✅"; }
+        catch (e) { b.textContent = "انسخه يدوياً"; }
+      };
+      c2.append(b);
+    }
+    if (x.notes) { const p = document.createElement("p"); p.style.marginTop = "10px"; p.textContent = x.notes; c2.append(p); }
+    box.append(c2);
+
+    const snap = await getDocs(query(collection(db, "supportReports"), orderBy("createdAt", "desc")));
+    const c3 = card("التقارير والشفافية");
+    if (snap.empty) { const p = document.createElement("p"); p.textContent = "لا توجد تقارير بعد."; c3.append(p); }
+    snap.forEach(d => {
+      const r = d.data();
+      const w = document.createElement("div"); w.style.marginBottom = "12px";
+      const dt = document.createElement("div"); dt.className = "date"; dt.textContent = r.date || "";
+      const t = document.createElement("b"); t.textContent = r.title;
+      const p = document.createElement("p"); p.textContent = r.body;
+      w.append(dt, t, p); c3.append(w);
+    });
+    box.append(c3);
+  }
+} catch (e) {
+  box.textContent = "تعذر التحميل. تأكد من الاتصال بالإنترنت.";
+}
+</script>
+</body>
+</html>

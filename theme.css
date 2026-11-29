@@ -1,0 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+body{font-family:'Cairo','Tajawal',sans-serif!important;background:#f6f1e6!important}
+header{background:linear-gradient(160deg,#0f3d26,#1f5f3a)!important;border-radius:0 0 28px 28px;padding:24px 20px 26px!important}
+header h1{margin:0;font-size:24px}
+header::after{content:"";display:block;width:60px;height:4px;background:#c9a24b;border-radius:4px;margin:12px auto 0}
+.card{border-radius:18px!important;box-shadow:0 2px 8px #0002!important}
+h2{color:#1f5f3a}
+a.back{display:block;margin:12px 16px 24px;background:#1f5f3a;color:#fff!important;border-radius:14px;padding:14px!important;text-decoration:none;font-weight:700}

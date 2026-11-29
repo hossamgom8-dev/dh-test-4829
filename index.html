@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d26">
+<title>قبيلة دار حامد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#0f3d26;--g2:#1f5f3a;--gold:#c9a24b;--sand:#f6f1e6;--ink:#1b2a22}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Cairo','Tajawal',sans-serif;background:var(--sand);color:var(--ink)}
+.hero{position:relative;overflow:hidden;text-align:center;color:#fff;
+background:linear-gradient(160deg,var(--g1),var(--g2));
+padding:calc(26px + env(safe-area-inset-top)) 20px 70px;border-radius:0 0 32px 32px}
+.hero::before{content:"";position:absolute;inset:0;
+background:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 10px,transparent 10px 20px)}
+.hero>*{position:relative}
+.logo-img{width:140px;height:140px;object-fit:contain;display:block;margin:0 auto 6px;
+filter:drop-shadow(0 6px 14px #0006)}
+.hero .tag{margin:4px 0 0;color:#f1e3b8;font-size:17px;font-weight:600}
+.wrap{padding:0 16px;margin-top:-44px;position:relative}
+.latest{display:none;background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:16px;
+box-shadow:0 6px 18px #0002;border-right:5px solid var(--gold);text-decoration:none;color:var(--ink)}
+.latest small{color:var(--gold);font-weight:700}
+.latest h3{margin:2px 0 2px;font-size:17px;color:var(--g2)}
+.latest p{margin:0;font-size:14px;color:#55655b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{background:#fff;border-radius:18px;padding:18px 10px;text-align:center;text-decoration:none;
+color:var(--ink);box-shadow:0 2px 8px #0002;transition:transform .15s}
+.item:active{transform:scale(.96)}
+.ic{width:56px;height:56px;border-radius:16px;margin:0 auto 8px;display:flex;align-items:center;
+justify-content:center;font-size:28px;background:linear-gradient(135deg,#e8f3ec,#d0e6d8)}
+.item b{display:block;font-size:16px;color:var(--g2);font-weight:700}
+.item small{color:#6b7a70;font-size:12.5px}
+.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px}
+.wide .ic{margin:0;width:44px;height:44px;font-size:22px}
+.wide div{text-align:right}
+footer{text-align:center;color:#7a857d;font-size:13px;padding:22px 10px calc(22px + env(safe-area-inset-bottom))}
+#splash{position:fixed;inset:0;z-index:99;background:linear-gradient(160deg,var(--g1),var(--g2));color:#fff;
+display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#splash .logo-img{width:230px;height:230px}
+#splash p{margin:8px 0 0;color:#f1e3b8;font-size:20px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="splash">
+<img class="logo-img" src="images/logo.png" alt="شعار قبيلة دار حامد">
+<p>أصالة .. وحدة .. تلاحم</p>
+</div>
+
+<div class="hero">
+<img class="logo-img" src="images/logo.png" alt="شعار قبيلة دار حامد">
+<p class="tag">أصالة .. وحدة .. تلاحم</p>
+</div>
+
+<div class="wrap">
+<a id="latest" class="latest" href="news.html"></a>
+<div class="grid">
+<a class="item" href="history.html"><div class="ic">📜</div><b>التاريخ والأنساب</b><small>أصل القبيلة وفروعها</small></a>
+<a class="item" href="news.html"><div class="ic">📰</div><b>الأخبار</b><small>آخر المستجدات</small></a>
+<a class="item" href="gallery.html"><div class="ic">🖼️</div><b>الصور والفيديوهات</b><small>ذكريات ومناسبات</small></a>
+<a class="item" href="contact.html"><div class="ic">📞</div><b>التواصل</b><small>دليل أبناء القبيلة</small></a>
+<a class="item" href="groups.html"><div class="ic">👥</div><b>المجموعات</b><small>في الداخل والمهجر</small></a>
+<a class="item" href="support.html"><div class="ic">💝</div><b>دعم القبيلة</b><small>مبادرات وتقارير</small></a>
+<a class="item wide" href="developer.html"><div class="ic">👨‍💻</div><div><b>عن المطور</b><small>معلومات التطبيق والتواصل</small></div></a>
+</div>
+</div>
+<footer>© قبيلة دار حامد</footer>
+
+<script>
+var sp=document.getElementById("splash");
+try{if(sessionStorage.getItem("seen")){sp.remove();sp=null;}}catch(e){}
+if(sp){setTimeout(function(){sp.style.opacity="0";setTimeout(function(){sp.remove();},600);
+try{sessionStorage.setItem("seen","1");}catch(e){}},2200);}
+</script>
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+try {
+  const snap = await getDocs(query(collection(db, "news"), orderBy("createdAt", "desc"), limit(1)));
+  if (!snap.empty) {
+    const x = snap.docs[0].data();
+    const box = document.getElementById("latest");
+    const s = document.createElement("small"); s.textContent = "آخر خبر · " + (x.tag || "خبر");
+    const h = document.createElement("h3"); h.textContent = x.title || "";
+    const p = document.createElement("p");
+    const b = x.body || "";
+    p.textContent = b.length > 110 ? b.slice(0, 110) + "..." : b;
+    box.append(s, h, p);
+    box.style.display = "block";
+  }
+} catch (e) {}
+</script>
+</body>
+</html>

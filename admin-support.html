@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة دعم القبيلة</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+input[type=checkbox]{width:auto;margin-left:8px}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+button.del{background:#b3261e;padding:6px 12px;font-size:14px}
+#msg{color:#b3261e;min-height:24px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #eee;padding:8px 0}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1>💝 إدارة دعم القبيلة</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+<div class="card">
+<h2>بيانات الصفحة</h2>
+<label><input id="active" type="checkbox">تفعيل الصفحة (لو غير مفعّلة تظهر "قريباً")</label><br><br>
+<label>اسم اللجنة / أمين الصندوق</label><input id="committee">
+<label>الغرض من الدعم</label><textarea id="purpose" rows="4"></textarea>
+<label>اسم البنك أو الخدمة</label><input id="bank">
+<label>اسم صاحب الحساب</label><input id="accName">
+<label>رقم الحساب</label><input id="accNumber" inputmode="numeric">
+<label>ملاحظات (اختياري)</label><textarea id="notes" rows="3"></textarea>
+<button id="saveBtn">حفظ</button>
+</div>
+<div class="card">
+<h2>إضافة تقرير / إعلان مالي</h2>
+<label>العنوان</label><input id="rTitle">
+<label>التفاصيل</label><textarea id="rBody" rows="4"></textarea>
+<label>التاريخ</label><input id="rDate" type="date">
+<button id="repBtn">نشر التقرير</button>
+</div>
+<div class="card"><h2>التقارير المنشورة</h2><div id="list"></div></div>
+<p><a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, deleteDoc, doc, getDoc, setDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+$("rDate").value = new Date().toISOString().slice(0,10);
+
+onAuthStateChanged(auth, user => {
+  $("needLogin").classList.toggle("hide", !!user);
+  $("box").classList.toggle("hide", !user);
+  if (user) { loadMain(); loadList(); }
+});
+
+async function loadMain() {
+  try {
+    const s = await getDoc(doc(db, "support", "main"));
+    if (!s.exists()) return;
+    const x = s.data();
+    $("active").checked = !!x.active;
+    $("committee").value = x.committee || "";
+    $("purpose").value = x.purpose || "";
+    $("bank").value = x.bank || "";
+    $("accName").value = x.accName || "";
+    $("accNumber").value = x.accNumber || "";
+    $("notes").value = x.notes || "";
+  } catch (e) { msg("تعذر تحميل البيانات"); }
+}
+
+$("saveBtn").onclick = async () => {
+  msg("");
+  if ($("active").checked && (!$("committee").value.trim() || !$("accNumber").value.trim())) {
+    msg("قبل التفعيل اكتب اسم اللجنة ورقم الحساب"); return;
+  }
+  try {
+    await setDoc(doc(db, "support", "main"), {
+      active: $("active").checked,
+      committee: $("committee").value.trim(),
+      purpose: $("purpose").value.trim(),
+      bank: $("bank").value.trim(),
+      accName: $("accName").value.trim(),
+      accNumber: $("accNumber").value.trim(),
+      notes: $("notes").value.trim(),
+      updatedAt: serverTimestamp()
+    });
+    alert("تم الحفظ ✅");
+  } catch (e) { msg("تعذر الحفظ: راجع قواعد الأمان"); }
+};
+
+$("repBtn").onclick = async () => {
+  msg("");
+  const title = $("rTitle").value.trim();
+  const body = $("rBody").value.trim();
+  if (!title || !body) { msg("اكتب العنوان والتفاصيل"); return; }
+  try {
+    await addDoc(collection(db, "supportReports"), {
+      title, body, date: $("rDate").value, createdAt: serverTimestamp()
+    });
+    $("rTitle").value = ""; $("rBody").value = "";
+    alert("تم النشر ✅");
+    loadList();
+  } catch (e) { msg("تعذر النشر: راجع قواعد الأمان"); }
+};
+
+async function loadList() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, "supportReports"), orderBy("createdAt", "desc")));
+    box.textContent = "";
+    if (snap.empty) { box.textContent = "لا توجد تقارير بعد."; return; }
+    snap.forEach(d => {
+      const x = d.data();
+      const row = document.createElement("div");
+      row.className = "item";
+      const t = document.createElement("span");
+      t.textContent = (x.date || "") + " - " + x.title;
+      const b = document.createElement("button");
+      b.className = "del"; b.textContent = "حذف";
+      b.onclick = async () => {
+        if (confirm("حذف هذا التقرير؟")) { await deleteDoc(doc(db, "supportReports", d.id)); loadList(); }
+      };
+      row.append(t, b);
+      box.append(row);
+    });
+  } catch (e) { box.textContent = "تعذر التحميل."; }
+}
+</script>
+</body>
+</html>

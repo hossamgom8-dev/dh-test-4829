@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الصور والفيديوهات</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+h2{color:#1f5f3a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pic img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#ddd}
+.pic p,.vid p{margin:2px 0 8px;font-size:14px;color:#555}
+.vid iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1>🖼️ الصور والفيديوهات</h1></header>
+<main>
+<h2>معرض الصور</h2><div id="pics" class="grid">جاري التحميل...</div>
+<h2>الفيديوهات</h2><div id="vids"></div>
+</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+function imgUrl(u) {
+  const m = u.match(/drive\.google\.com\/.*\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/);
+  if (m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1000";
+  return u.startsWith("https://") ? u : "";
+}
+function ytId(u) {
+  const m = u.match(/youtu\.be\/([\w-]{11})/) || u.match(/[?&]v=([\w-]{11})/) || u.match(/embed\/([\w-]{11})/) || u.match(/shorts\/([\w-]{11})/);
+  return m ? m[1] : "";
+}
+
+const pics = document.getElementById("pics");
+const vids = document.getElementById("vids");
+try {
+  const snap = await getDocs(query(collection(db, "gallery"), orderBy("createdAt", "desc")));
+  pics.textContent = "";
+  snap.forEach(d => {
+    const x = d.data();
+    if (x.type === "video") {
+      const id = ytId(x.url);
+      if (!id) return;
+      const w = document.createElement("div"); w.className = "vid";
+      const f = document.createElement("iframe");
+      f.src = "https://www.youtube.com/embed/" + id;
+      f.allowFullscreen = true;
+      const p = document.createElement("p"); p.textContent = x.caption || "";
+      w.append(f, p); vids.append(w);
+    } else {
+      const src = imgUrl(x.url);
+      if (!src) return;
+      const w = document.createElement("div"); w.className = "pic";
+      const i = document.createElement("img"); i.referrerPolicy = "no-referrer"; i.alt = x.caption || "";
+      i.onerror = () => { const m = x.url.match(/\/d\/([\w-]+)/) || x.url.match(/[?&]id=([\w-]+)/); if (m && !i.dataset.t) { i.dataset.t = "1"; i.src = "https://lh3.googleusercontent.com/d/" + m[1] + "=w1000"; } };
+      i.src = src;
+      const p = document.createElement("p"); p.textContent = x.caption || "";
+      w.append(i, p); pics.append(w);
+    }
+  });
+  if (!pics.children.length) pics.textContent = "لا توجد صور بعد.";
+  if (!vids.children.length) vids.textContent = "لا توجد فيديوهات بعد.";
+} catch (e) {
+  pics.textContent = "تعذر التحميل. تأكد من الاتصال بالإنترنت.";
+}
+</script>
+</body>
+</html>
