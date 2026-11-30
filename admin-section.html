@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة القسم</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,textarea,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+input[type=checkbox]{width:auto;margin-left:8px}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:16px;margin-left:6px}
+button.sm{padding:6px 10px;font-size:14px}
+button.del{background:#b3261e}
+button.gray{background:#777}
+#msg{color:#b3261e;min-height:24px}
+.item{border-bottom:1px solid #eee;padding:10px 0}
+.item b{display:block;margin-bottom:6px}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1 id="h">إدارة القسم</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+<div class="card">
+<h2 id="formTitle">إضافة جديد</h2>
+<label>التصنيف</label><select id="cat"></select>
+<div id="fields"></div>
+<label><input id="ok" type="checkbox"><span id="okText"></span></label>
+<br><br>
+<button id="saveBtn">حفظ</button>
+<button id="cancelBtn" class="gray hide">إلغاء التعديل</button>
+</div>
+<div class="card"><h2>المنشور حالياً</h2><div id="list">جاري التحميل...</div></div>
+<p><a id="viewLink" href="#">👁️ شوف الصفحة</a> · <a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+const ORDER = ["title","sub","meta","body","image","link","source","deadline"];
+const SECTIONS = {
+  people: { title: "شخصيات مهمة وتاريخية", col: "people", cats: ["تاريخية","معاصرة"],
+    f: { title: "الاسم", sub: "الصفة (مثل: شيخ، عالم، قائد)", meta: "الفترة أو السنة", body: "نبذة", image: "رابط صورة (اختياري، يبدأ بـ https://)", link: null, source: "المصدر أو من راجع المعلومة", deadline: null },
+    confirm: "أؤكد أن الشخصية الحية وافقت على النشر، وأن المعلومات التاريخية موثّقة أو راجعها كبار القبيلة" },
+  archive: { title: "الأرشيف والتوثيق", col: "archive", cats: ["وثيقة","صورة قديمة","تسجيل","مخطوطة","أخرى"],
+    f: { title: "العنوان", sub: null, meta: "السنة", body: "الوصف", image: "رابط صورة مصغرة (اختياري)", link: "رابط الملف (Drive أو يوتيوب)", source: "المصدر (من أين جاءت المادة)", deadline: null },
+    confirm: "أؤكد أن لدي إذن بنشر هذه المادة وأنها لا تكشف خصوصية أحد" },
+  education: { title: "التعليم", col: "education", cats: ["مدارس وجامعات","منح دراسية","توجيه ومبادرات","إعلانات تعليمية"],
+    f: { title: "العنوان", sub: "الجهة", meta: null, body: "التفاصيل", image: null, link: "رابط التقديم أو المزيد", source: null, deadline: "آخر موعد (اختياري)" },
+    confirm: "راجعت صحة المعلومة والتواريخ" }
+};
+const key = new URLSearchParams(location.search).get("s");
+const S = Object.prototype.hasOwnProperty.call(SECTIONS, key) ? SECTIONS[key] : null;
+let items = [];
+let editingId = null;
+
+const val = k => { const el = $("f_" + k); return el ? el.value.trim() : ""; };
+
+function init() {
+  $("h").textContent = "إدارة: " + S.title;
+  $("viewLink").href = "section.html?s=" + key;
+  $("okText").textContent = S.confirm;
+  S.cats.forEach(c => { const o = document.createElement("option"); o.textContent = c; $("cat").append(o); });
+  ORDER.forEach(k => {
+    const label = S.f[k];
+    if (!label) return;
+    const l = document.createElement("label"); l.textContent = label;
+    let el;
+    if (k === "body") { el = document.createElement("textarea"); el.rows = 5; }
+    else { el = document.createElement("input"); el.type = (k === "image" || k === "link") ? "url" : (k === "deadline" ? "date" : "text"); }
+    el.id = "f_" + k;
+    $("fields").append(l, el);
+  });
+  onAuthStateChanged(auth, user => {
+    $("needLogin").classList.toggle("hide", !!user);
+    $("box").classList.toggle("hide", !user);
+    if (user) load();
+  });
+}
+
+async function load() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, S.col), orderBy("createdAt", "desc"), limit(100)));
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  } catch (e) { box.textContent = "تعذر التحميل. راجع قواعد الأمان."; }
+}
+
+function render() {
+  const box = $("list");
+  box.textContent = "";
+  if (!items.length) { box.textContent = "لا يوجد شيء بعد."; return; }
+  items.forEach(x => {
+    const row = document.createElement("div"); row.className = "item";
+    const t = document.createElement("b"); t.textContent = (x.cat ? x.cat + " - " : "") + (x.title || "");
+    row.append(t);
+    const e = document.createElement("button"); e.className = "sm"; e.textContent = "تعديل"; e.onclick = () => startEdit(x);
+    const d = document.createElement("button"); d.className = "sm del"; d.textContent = "حذف"; d.onclick = () => remove(x);
+    row.append(e, d);
+    box.append(row);
+  });
+}
+
+function startEdit(x) {
+  editingId = x.id;
+  $("cat").value = x.cat || S.cats[0];
+  ORDER.forEach(k => { const el = $("f_" + k); if (el) el.value = x[k] || ""; });
+  $("formTitle").textContent = "تعديل: " + (x.title || "");
+  $("cancelBtn").classList.remove("hide");
+  $("ok").checked = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function reset() {
+  editingId = null;
+  ORDER.forEach(k => { const el = $("f_" + k); if (el) el.value = ""; });
+  $("ok").checked = false;
+  $("formTitle").textContent = "إضافة جديد";
+  $("cancelBtn").classList.add("hide");
+}
+$("cancelBtn").onclick = reset;
+
+$("saveBtn").onclick = async () => {
+  if (!S) return;
+  msg("");
+  const data = { cat: $("cat").value };
+  ORDER.forEach(k => { data[k] = val(k); });
+  if (!data.title) { msg("اكتب: " + S.f.title); return; }
+  for (const k of ["image", "link"]) {
+    if (data[k] && !data[k].startsWith("https://")) { msg("الرابط لازم يبدأ بـ https://"); return; }
+  }
+  if (!$("ok").checked) { msg("لازم تؤكد الخانة الأخيرة قبل الحفظ"); return; }
+  try {
+    if (editingId) await updateDoc(doc(db, S.col, editingId), { ...data, updatedAt: serverTimestamp() });
+    else await addDoc(collection(db, S.col), { ...data, createdAt: serverTimestamp() });
+    reset();
+    alert("تم الحفظ ✅");
+    load();
+  } catch (e) { msg("تعذر الحفظ: راجع قواعد الأمان"); }
+};
+
+async function remove(x) {
+  if (!confirm("حذف: " + (x.title || "") + "؟")) return;
+  try { await deleteDoc(doc(db, S.col, x.id)); if (editingId === x.id) reset(); load(); }
+  catch (e) { msg("تعذر الحذف"); }
+}
+
+if (!S) msg("القسم غير معروف. افتح الرابط بهذا الشكل: admin-section.html?s=people");
+else init();
+</script>
+</body>
+</html>

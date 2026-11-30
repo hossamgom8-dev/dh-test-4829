@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قبيلة دار حامد</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.9}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chips button{flex:none;border:0;border-radius:20px;padding:6px 16px;background:#e8f3ec;color:#1f5f3a;font-size:15px;font-family:inherit}
+.chips button.on{background:#1f5f3a;color:#fff}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 6px #0002}
+.top{display:flex;gap:12px;align-items:center}
+.card img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #c9a24b;flex:none;background:#e8f3ec}
+.card h3{margin:0;color:#1f5f3a;font-size:19px}
+.sub{color:#555;font-size:15px}
+.tag{display:inline-block;font-size:12.5px;color:#fff;background:#1f5f3a;border-radius:8px;padding:0 10px;margin-left:6px}
+.meta{font-size:14px;color:#6b6b6b}
+.body{white-space:pre-wrap;margin:8px 0 0}
+.src{font-size:13.5px;color:#6b6b6b;margin-top:6px}
+.open{display:block;text-align:center;margin-top:10px;padding:10px;border-radius:10px;background:#1f5f3a;color:#fff;text-decoration:none}
+a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><h1 id="h">قبيلة دار حامد</h1></header>
+<main>
+<div class="chips" id="chips"></div>
+<div id="box">جاري التحميل...</div>
+</main>
+<a class="back" href="index.html">← الرجوع للرئيسية</a>
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const SECTIONS = {
+  people: { title: "🌟 شخصيات مهمة وتاريخية", col: "people", cats: ["تاريخية","معاصرة"], empty: "سيتم إضافة الشخصيات قريباً." },
+  archive: { title: "📚 الأرشيف والتوثيق", col: "archive", cats: ["وثيقة","صورة قديمة","تسجيل","مخطوطة","أخرى"], empty: "سيتم إضافة المواد قريباً." },
+  education: { title: "🎓 التعليم", col: "education", cats: ["مدارس وجامعات","منح دراسية","توجيه ومبادرات","إعلانات تعليمية"], empty: "سيتم إضافة المحتوى التعليمي قريباً." }
+};
+const key = new URLSearchParams(location.search).get("s");
+const S = Object.prototype.hasOwnProperty.call(SECTIONS, key) ? SECTIONS[key] : null;
+const box = document.getElementById("box");
+const chips = document.getElementById("chips");
+const https = u => typeof u === "string" && u.startsWith("https://");
+
+function imgUrl(u) {
+  if (!https(u)) return "";
+  const m = u.match(/drive\.google\.com\/.*\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/);
+  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w600" : u;
+}
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+function card(x) {
+  const c = el("div", "card");
+  const top = el("div", "top");
+  const src = imgUrl(x.image);
+  if (src) {
+    const i = document.createElement("img");
+    i.referrerPolicy = "no-referrer"; i.alt = x.title || ""; i.onerror = () => i.remove(); i.src = src;
+    top.append(i);
+  }
+  const t = el("div");
+  t.append(el("h3", "", x.title || ""));
+  if (x.sub) t.append(el("div", "sub", x.sub));
+  const m = el("div", "meta");
+  if (x.cat) m.append(el("span", "tag", x.cat));
+  const extra = [x.meta, x.deadline ? "آخر موعد: " + x.deadline : ""].filter(Boolean).join(" · ");
+  if (extra) m.append(document.createTextNode(extra));
+  if (m.childNodes.length) t.append(m);
+  top.append(t);
+  c.append(top);
+  if (x.body) c.append(el("p", "body", x.body));
+  if (x.source) c.append(el("div", "src", "المصدر: " + x.source));
+  if (https(x.link)) {
+    const a = el("a", "open", "فتح الرابط");
+    a.href = x.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+    c.append(a);
+  }
+  return c;
+}
+
+async function main() {
+  if (!S) { box.textContent = "القسم غير موجود."; return; }
+  document.getElementById("h").textContent = S.title;
+  document.title = S.title;
+  let items = [];
+  try {
+    const snap = await getDocs(query(collection(db, S.col), orderBy("createdAt", "desc"), limit(100)));
+    items = snap.docs.map(d => d.data());
+  } catch (e) { box.textContent = "تعذر التحميل. تأكد من الاتصال بالإنترنت."; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  items = items.filter(x => !x.deadline || x.deadline >= today);
+  if (!items.length) { box.textContent = S.empty; return; }
+
+  let current = "";
+  function show() {
+    box.textContent = "";
+    const list = items.filter(x => !current || x.cat === current);
+    if (!list.length) { box.textContent = "لا يوجد شيء في هذا التصنيف حالياً."; return; }
+    list.forEach(x => box.append(card(x)));
+  }
+  const mk = (label, val) => {
+    const b = el("button", val === current ? "on" : "", label);
+    b.onclick = () => { current = val; [...chips.children].forEach(ch => ch.classList.remove("on")); b.classList.add("on"); show(); };
+    chips.append(b);
+  };
+  mk("الكل", "");
+  S.cats.forEach(c => { if (items.some(x => x.cat === c)) mk(c, c); });
+  show();
+}
+main();
+</script>
+</body>
+</html>
