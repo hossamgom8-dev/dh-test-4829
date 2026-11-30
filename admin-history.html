@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة التاريخ</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:16px;margin-left:6px}
+button.sm{padding:6px 10px;font-size:14px}
+button.del{background:#b3261e}
+button.gray{background:#777}
+#msg{color:#b3261e;min-height:24px}
+.item{border-bottom:1px solid #eee;padding:10px 0}
+.item b{display:block;margin-bottom:6px}
+.hint{font-size:13px;color:#7a5a00;background:#fff6dc;border-radius:8px;padding:8px}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1>📜 إدارة التاريخ والأنساب</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+
+<div class="card">
+<h2 id="formTitle">إضافة قسم جديد</h2>
+<label>عنوان القسم</label><input id="title">
+<label>النص</label>
+<textarea id="body" rows="9"></textarea>
+<p class="hint">للنقاط: ابدأ السطر بـ <b>- </b> (شرطة ثم مسافة). لملاحظة مميزة: ابدأ السطر بـ <b>! </b>. كل سطر جديد فقرة.</p>
+<button id="saveBtn">حفظ</button>
+<button id="cancelBtn" class="gray hide">إلغاء التعديل</button>
+</div>
+
+<div class="card">
+<h2>الأقسام الحالية</h2>
+<div id="list">جاري التحميل...</div>
+<button id="importBtn" class="gray hide">استيراد النص الأساسي</button>
+</div>
+
+<p><a href="history.html">👁️ شوف صفحة التاريخ</a> · <a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, query, orderBy, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+let items = [];
+let editingId = null;
+
+const DEFAULTS = [
+ ["نبذة تعريفية", ["قبيلة دار حامد من القبائل السودانية المعروفة، وترتبط بتاريخ طويل من الأصالة والعادات والتقاليد العربية السودانية. عُرفت بالترابط الاجتماعي، والتمسك بالقيم الموروثة، والاعتزاز بالأرض والهوية والتاريخ."]],
+ ["1. الأصل والجذور", ["تُعد دار حامد من المجموعات القبلية التاريخية في السودان، ولها امتداد اجتماعي وتاريخي في إقليم كردفان، وترتبط هويتها بتاريخ المنطقة وتطور مجتمعاتها عبر الأجيال."]],
+ ["2. الموطن والانتشار", ["يرتبط الموطن التاريخي للقبيلة بمنطقة شمال كردفان، ولها وجود في مناطق متعددة من السودان، كما انتشر أبناؤها في المدن السودانية وخارج البلاد."]],
+ ["3. الفروع والمكونات القبلية", ["تضم دار حامد عدداً من الفروع والمجموعات، ومن الأسماء التي ترد في المصادر التاريخية والاجتماعية:","- المرامرة","- الفراحنة","- الهبابين","- أولاد أقوى","- الجليدات","- النواهية","- العريفية","- البغادة","- المعاقلة","! تختلف بعض الروايات في تصنيف الفروع وتسمياتها، لذلك يُفضّل الرجوع إلى كبار القبيلة ومراجع الأنساب للتوثيق الدقيق."]],
+ ["4. التاريخ والمواقف", ["للقبيلة حضور في تاريخ كردفان والسودان، ومن أبرز المحطات التي تذكرها الروايات التاريخية:","- الاستقرار التاريخي في منطقة الخيران وشمال كردفان.","- الارتباط بتاريخ سلطنة الفور وسلطنة الفونج.","- المشاركة في أحداث منطقة بارا خلال فترة الحكم التركي والمهدية.","- المحافظة على الروابط الاجتماعية بين فروع القبيلة."]],
+ ["5. العادات والتراث", ["من أبرز المظاهر التراثية المرتبطة بمنطقة دار حامد:","- الكرم وإكرام الضيف.","- الفروسية والشجاعة.","- الجراري والتوية والهسيس.","- الشعر الشعبي والحماسة والحكامات.","- الاهتمام بالأنساب والتاريخ والموروث الشعبي."]],
+ ["6. رسالة القبيلة للأجيال القادمة", ["إن دار حامد ليست مجرد اسم أو انتماء، بل تاريخ وموروث اجتماعي وثقافي تتناقله الأجيال. والمحافظة على هذا الإرث مسؤولية مشتركة، تقوم على صلة الرحم، والتعاون، والتسامح، واحترام جميع المكونات السودانية، والعمل من أجل مستقبل أفضل للأبناء.","دار حامد – تاريخ عريق، وأصالة متوارثة، ومستقبل يجمع أبناءها."]]
+];
+
+onAuthStateChanged(auth, user => {
+  $("needLogin").classList.toggle("hide", !!user);
+  $("box").classList.toggle("hide", !user);
+  if (user) load();
+});
+
+async function load() {
+  const box = $("list");
+  box.textContent = "جاري التحميل...";
+  try {
+    const snap = await getDocs(query(collection(db, "history"), orderBy("order")));
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  } catch (e) { box.textContent = "تعذر التحميل. راجع قواعد الأمان."; }
+}
+
+function render() {
+  const box = $("list");
+  box.textContent = "";
+  $("importBtn").classList.toggle("hide", items.length > 0);
+  if (!items.length) { box.textContent = "لا توجد أقسام. اضغط استيراد النص الأساسي أو أضف قسماً."; return; }
+  items.forEach((x, i) => {
+    const row = document.createElement("div"); row.className = "item";
+    const t = document.createElement("b"); t.textContent = x.title;
+    row.append(t);
+    const mk = (label, cls, fn) => { const b = document.createElement("button"); b.textContent = label; b.className = "sm " + cls; b.onclick = fn; row.append(b); };
+    if (i > 0) mk("⬆️", "gray", () => move(i, -1));
+    if (i < items.length - 1) mk("⬇️", "gray", () => move(i, 1));
+    mk("تعديل", "", () => startEdit(x));
+    mk("حذف", "del", () => remove(x));
+    box.append(row);
+  });
+}
+
+async function move(i, dir) {
+  const a = items[i], b = items[i + dir];
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "history", a.id), { order: b.order });
+    batch.update(doc(db, "history", b.id), { order: a.order });
+    await batch.commit();
+    load();
+  } catch (e) { msg("تعذر الترتيب"); }
+}
+
+function startEdit(x) {
+  editingId = x.id;
+  $("title").value = x.title || "";
+  $("body").value = x.body || "";
+  $("formTitle").textContent = "تعديل: " + x.title;
+  $("cancelBtn").classList.remove("hide");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function reset() {
+  editingId = null;
+  $("title").value = ""; $("body").value = "";
+  $("formTitle").textContent = "إضافة قسم جديد";
+  $("cancelBtn").classList.add("hide");
+}
+$("cancelBtn").onclick = reset;
+
+$("saveBtn").onclick = async () => {
+  msg("");
+  const title = $("title").value.trim();
+  const body = $("body").value.trim();
+  if (!title || !body) { msg("اكتب العنوان والنص"); return; }
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "history", editingId), { title, body, updatedAt: serverTimestamp() });
+    } else {
+      const next = items.length ? Math.max(...items.map(x => x.order || 0)) + 1 : 1;
+      await addDoc(collection(db, "history"), { title, body, order: next, createdAt: serverTimestamp() });
+    }
+    reset();
+    alert("تم الحفظ ✅");
+    load();
+  } catch (e) { msg("تعذر الحفظ: راجع قواعد الأمان"); }
+};
+
+async function remove(x) {
+  if (!confirm("حذف قسم: " + x.title + "؟")) return;
+  try { await deleteDoc(doc(db, "history", x.id)); if (editingId === x.id) reset(); load(); }
+  catch (e) { msg("تعذر الحذف"); }
+}
+
+$("importBtn").onclick = async () => {
+  if (items.length) return;
+  try {
+    const batch = writeBatch(db);
+    DEFAULTS.forEach((d, i) => {
+      batch.set(doc(collection(db, "history")), { title: d[0], body: d[1].join("\n"), order: i + 1, createdAt: serverTimestamp() });
+    });
+    await batch.commit();
+    alert("تم الاستيراد ✅");
+    load();
+  } catch (e) { msg("تعذر الاستيراد: راجع قواعد الأمان"); }
+};
+</script>
+</body>
+</html>
