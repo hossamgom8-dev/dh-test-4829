@@ -7,15 +7,20 @@
 <title>عن المطور</title>
 <style>
 body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.9}
-header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
-main{padding:16px}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003;text-align:center}
-.avatar{font-size:64px}
-h2{margin:4px 0;color:#1f5f3a}
-.role{color:#555;margin:0 0 10px}
-p{margin:0;white-space:pre-wrap}
-.row{display:flex;gap:8px;margin-top:12px}
-.row a{flex:1;text-align:center;padding:10px;border-radius:8px;color:#fff;text-decoration:none}
+header{background:#1f5f3a;color:#fff;padding:20px 20px 60px;text-align:center}
+main{padding:0 16px;margin-top:-44px}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0002;text-align:center}
+.avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #c9a24b;margin:-60px auto 8px;display:block;background:#e8f3ec;box-shadow:0 4px 12px #0003}
+.emoji{width:120px;height:120px;border-radius:50%;border:4px solid #c9a24b;margin:-60px auto 8px;display:none;align-items:center;justify-content:center;font-size:60px;background:#e8f3ec}
+h1{margin:0;font-size:24px}
+h2{margin:0 0 6px;color:#1f5f3a;font-size:19px}
+.name{margin:0;color:#1f5f3a;font-size:22px;font-weight:700}
+.role{color:#555;margin:0 0 6px}
+.bio{text-align:right;white-space:pre-wrap;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chips span{background:#e8f3ec;color:#1f5f3a;border-radius:20px;padding:2px 14px;font-size:14px}
+.row{display:flex;gap:8px;margin-top:4px}
+.row a{flex:1;text-align:center;padding:10px;border-radius:10px;color:#fff;text-decoration:none}
 .wa{background:#25a244}
 .mail{background:#1f5f3a}
 .fb{background:#1877f2}
@@ -28,53 +33,64 @@ a.back{display:block;text-align:center;padding:16px;color:#1f5f3a}
 <header><h1>👨‍💻 عن المطور</h1></header>
 <main>
 <div class="card">
-<div class="avatar">👨‍💻</div>
-<h2 id="name"></h2>
+<img id="photo" class="avatar" src="images/dev.webp" alt="صورة المطور">
+<div id="emoji" class="emoji">👨‍💻</div>
+<p class="name" id="name"></p>
 <p class="role" id="role"></p>
-<p id="bio"></p>
-<div class="row" id="links"></div>
 </div>
-<div class="card">
-<h2>عن التطبيق</h2>
-<p id="about"></p>
-</div>
+<div class="card"><h2>السيرة</h2><p class="bio" id="bio"></p></div>
+<div class="card" id="skillsCard"><h2>الاهتمامات</h2><div class="chips" id="skills"></div></div>
+<div class="card" id="contactCard"><h2>تواصل معي</h2><div class="row" id="links"></div></div>
+<div class="card"><h2>عن التطبيق</h2><p class="bio" id="about"></p></div>
 <p class="ver" id="ver"></p>
 </main>
 <a class="back" href="index.html">← الرجوع للرئيسية</a>
-<script>
-// ===== عدّل المعلومات هنا فقط =====
-var INFO = {
+<script type="module">
+import { db } from "./firebase.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const D = {
   name: "حسام الدين جمعة",
-  role: "مطوّر تطبيق قبيلة دار حامد",
-  bio: "شاب سوداني مهتم بالتقنية ونصائح تقنية المعلومات.",
+  role: "محلل نظم ومطوّر تطبيق قبيلة دار حامد",
+  bio: "درست في كلية الإمارات للعلوم والتكنولوجيا، وعملت معيداً فيها، ثم عملت في بنك أم درمان الوطني، وبعدها في شركة ويب ون محلل نظم.\nبنيت هذا التطبيق لأخدم أبناء أهلي، ولنتواصل معاً ونحفظ تاريخ القبيلة وتراثها.",
+  skills: ["تحليل النظم", "تقنية المعلومات", "نصائح تقنية", "تطوير تطبيقات الهاتف"],
   about: "تطبيق يجمع تاريخ القبيلة وأنسابها وأخبارها وصورها، ويربط أبناءها داخل السودان وخارجه.",
+  photo: "",
   facebook: "https://www.facebook.com/hossam.eldin.gomaa.2025",
-  whatsapp: "",   // مثال: 249912345678 (اتركه فاضي لو ما تبغى يظهر)
-  email: "darhamiid0@gmail.com",      // مثال: name@gmail.com (اتركه فاضي لو ما تبغى يظهر)
+  whatsapp: "",
+  email: "darhamiid0@gmail.com",
   version: "1.0"
 };
-// ==================================
-document.getElementById("name").textContent = INFO.name;
-document.getElementById("role").textContent = INFO.role;
-document.getElementById("bio").textContent = INFO.bio;
-document.getElementById("about").textContent = INFO.about;
-document.getElementById("ver").textContent = "الإصدار " + INFO.version;
-var links = document.getElementById("links");
-var wa = String(INFO.whatsapp).replace(/[^0-9]/g, "");
-if (wa) {
-  var a = document.createElement("a"); a.className = "wa"; a.textContent = "واتساب";
-  a.href = "https://wa.me/" + wa; links.append(a);
+let INFO = D;
+try {
+  const s = await getDoc(doc(db, "site", "developer"));
+  if (s.exists()) INFO = { ...D, ...s.data() };
+} catch (e) {}
+
+const $ = id => document.getElementById(id);
+$("name").textContent = INFO.name || "";
+$("role").textContent = INFO.role || "";
+$("bio").textContent = INFO.bio || "";
+$("about").textContent = INFO.about || "";
+$("ver").textContent = INFO.version ? "الإصدار " + INFO.version : "";
+if (typeof INFO.photo === "string" && INFO.photo.startsWith("https://")) $("photo").src = INFO.photo;
+$("photo").onerror = () => { $("photo").style.display = "none"; $("emoji").style.display = "flex"; };
+
+const sk = $("skills");
+(INFO.skills || []).forEach(t => { const s = document.createElement("span"); s.textContent = t; sk.append(s); });
+if (!sk.children.length) $("skillsCard").remove();
+
+const links = $("links");
+function add(cls, text, href, ext) {
+  const a = document.createElement("a"); a.className = cls; a.textContent = text; a.href = href;
+  if (ext) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  links.append(a);
 }
-if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(INFO.email)) {
-  var m = document.createElement("a"); m.className = "mail"; m.textContent = "إيميل";
-  m.href = "mailto:" + INFO.email; links.append(m);
-}
-// FB_BTN
-if (/^https:\/\/(www\.)?facebook\.com\//.test(INFO.facebook || "")) {
-  var f = document.createElement("a"); f.className = "fb"; f.textContent = "فيسبوك";
-  f.href = INFO.facebook; f.target = "_blank"; f.rel = "noopener noreferrer"; links.append(f);
-}
-if (!links.children.length) links.remove();
+const wa = String(INFO.whatsapp || "").replace(/[^0-9]/g, "");
+if (wa) add("wa", "واتساب", "https://wa.me/" + wa, true);
+if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(INFO.email || "")) add("mail", "إيميل", "mailto:" + INFO.email, false);
+if (/^https:\/\/(www\.)?facebook\.com\//.test(INFO.facebook || "")) add("fb", "فيسبوك", INFO.facebook, true);
+if (!links.children.length) $("contactCard").remove();
 </script>
 </body>
 </html>

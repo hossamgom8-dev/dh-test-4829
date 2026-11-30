@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة صفحة المطور</title>
+<style>
+body{font-family:sans-serif;margin:0;background:#f5f1e8;color:#222;line-height:1.8}
+header{background:#1f5f3a;color:#fff;padding:20px;text-align:center}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+button{background:#1f5f3a;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px}
+#msg{color:#b3261e;min-height:24px}
+.hint{font-size:13px;color:#7a5a00;background:#fff6dc;border-radius:8px;padding:8px;margin:0 0 12px}
+.hide{display:none}
+a{color:#1f5f3a}
+</style>
+</head>
+<body>
+<header><h1>👨‍💻 إدارة صفحة المطور</h1></header>
+<main>
+<div id="msg"></div>
+<div id="needLogin" class="card hide">سجّل دخولك أولاً من <a href="admin.html">صفحة الإدارة</a> ثم ارجع هنا.</div>
+<div id="box" class="hide">
+<div class="card">
+<label>الاسم</label><input id="name">
+<label>الوصف الوظيفي</label><input id="role">
+<label>السيرة (كل سطر جديد فقرة)</label><textarea id="bio" rows="6"></textarea>
+<label>الاهتمامات (افصل بينها بفاصلة)</label><input id="skills">
+<label>عن التطبيق</label><textarea id="about" rows="3"></textarea>
+<label>رابط الصورة (اختياري، يبدأ بـ https://، وإذا تركته فاضي تظهر صورتك الأساسية)</label><input id="photo" type="url">
+<label>رابط فيسبوك</label><input id="facebook" type="url" placeholder="https://www.facebook.com/...">
+<label>الإيميل</label><input id="email" type="email">
+<label>واتساب (مثال: 249912345678)</label><input id="whatsapp" inputmode="numeric">
+<p class="hint">كل ما تكتبه هنا يظهر لكل من يفتح التطبيق. اترك الخانة فاضية لو ما تبغى تظهر.</p>
+<label>رقم الإصدار</label><input id="version">
+<button id="saveBtn">حفظ</button>
+</div>
+<p><a href="developer.html">👁️ شوف صفحة المطور</a> · <a href="admin.html">← لوحة الأخبار</a></p>
+</div>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const msg = t => { $("msg").textContent = t || ""; };
+
+const D = {
+  name: "حسام الدين جمعة",
+  role: "محلل نظم ومطوّر تطبيق قبيلة دار حامد",
+  bio: "درست في كلية الإمارات للعلوم والتكنولوجيا، وعملت معيداً فيها، ثم عملت في بنك أم درمان الوطني، وبعدها في شركة ويب ون محلل نظم.\nبنيت هذا التطبيق لأخدم أبناء أهلي، ولنتواصل معاً ونحفظ تاريخ القبيلة وتراثها.",
+  skills: ["تحليل النظم", "تقنية المعلومات", "نصائح تقنية", "تطوير تطبيقات الهاتف"],
+  about: "تطبيق يجمع تاريخ القبيلة وأنسابها وأخبارها وصورها، ويربط أبناءها داخل السودان وخارجه.",
+  photo: "",
+  facebook: "https://www.facebook.com/hossam.eldin.gomaa.2025",
+  whatsapp: "",
+  email: "darhamiid0@gmail.com",
+  version: "1.0"
+};
+
+onAuthStateChanged(auth, user => {
+  $("needLogin").classList.toggle("hide", !!user);
+  $("box").classList.toggle("hide", !user);
+  if (user) load();
+});
+
+async function load() {
+  let x = D;
+  try {
+    const s = await getDoc(doc(db, "site", "developer"));
+    if (s.exists()) x = { ...D, ...s.data() };
+  } catch (e) { msg("تعذر تحميل البيانات المحفوظة، عرضنا القيم الأساسية"); }
+  $("name").value = x.name || "";
+  $("role").value = x.role || "";
+  $("bio").value = x.bio || "";
+  $("skills").value = (x.skills || []).join("، ");
+  $("about").value = x.about || "";
+  $("photo").value = x.photo || "";
+  $("facebook").value = x.facebook || "";
+  $("email").value = x.email || "";
+  $("whatsapp").value = x.whatsapp || "";
+  $("version").value = x.version || "";
+}
+
+$("saveBtn").onclick = async () => {
+  msg("");
+  const name = $("name").value.trim();
+  const photo = $("photo").value.trim();
+  const facebook = $("facebook").value.trim();
+  const email = $("email").value.trim();
+  const whatsapp = $("whatsapp").value.replace(/[^0-9]/g, "");
+  if (!name) { msg("اكتب الاسم"); return; }
+  if (photo && !photo.startsWith("https://")) { msg("رابط الصورة لازم يبدأ بـ https://"); return; }
+  if (facebook && !/^https:\/\/(www\.)?facebook\.com\//.test(facebook)) { msg("رابط فيسبوك غير صحيح"); return; }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg("الإيميل غير صحيح"); return; }
+  const skills = $("skills").value.split(/[,،\n]/).map(t => t.trim()).filter(Boolean);
+  try {
+    await setDoc(doc(db, "site", "developer"), {
+      name, role: $("role").value.trim(), bio: $("bio").value.trim(), skills,
+      about: $("about").value.trim(), photo, facebook, email, whatsapp,
+      version: $("version").value.trim(), updatedAt: serverTimestamp()
+    });
+    alert("تم الحفظ ✅");
+  } catch (e) { msg("تعذر الحفظ: راجع قواعد الأمان"); }
+};
+</script>
+</body>
+</html>
